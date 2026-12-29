@@ -1,0 +1,10 @@
+{
+  "name": "cube-lab",
+  "description": "A browser-based 3x3 move simulator with a local picture reader",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/core.test.cjs"
+  }
+}

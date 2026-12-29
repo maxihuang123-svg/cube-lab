@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Copy a cube from a picture, explore its moves, and learn algorithms one turn at a time."
+    />
+    <title>Cube lab — see every turn</title>
+    <meta name="theme-color" content="#315c44" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="cube-core.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to cube</a>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Cube lab home"
+        ><svg viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="1" y="1" width="11" height="11" rx="2" />
+          <rect x="16" y="1" width="11" height="11" rx="2" />
+          <rect x="1" y="16" width="11" height="11" rx="2" />
+          <rect x="16" y="16" width="11" height="11" rx="2" /></svg
+        >cube lab<span class="brand-detail">3×3 move simulator</span></a
+      >
+      <button class="button primary upload-trigger">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg
+        >Add a picture
+      </button>
+      <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/bmp" hidden />
+    </header>
+    <main id="main">
+      <div class="intro">
+        <div>
+          <h1>See what every turn does.</h1>
+          <p>Solve this cube in four moves, or bring your own picture.</p>
+        </div>
+        <span class="local-note"><span></span>Pictures stay in this browser</span>
+      </div>
+      <div class="workspace">
+        <section class="simulator" aria-label="Interactive cube">
+          <div class="simulator-toolbar">
+            <div class="source-label">
+              <span class="status-dot"></span><span id="source-name">Four moves from solved</span>
+            </div>
+            <button id="reset-cube" class="button quiet" title="Return to the starting formation">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" /></svg
+              >Reset cube
+            </button>
+          </div>
+          <div
+            class="cube-stage"
+            id="cube-stage"
+            tabindex="0"
+            role="group"
+            aria-label="3D cube. Drag to rotate the view, or use the view buttons below. Arrow keys also rotate the view."
+          >
+            <svg id="cube-svg" viewBox="0 0 660 450" aria-hidden="true"></svg>
+            <span class="stage-caption" id="stage-caption">Drag to look around</span>
+          </div>
+          <div class="view-toolbar">
+            <span>Look at</span>
+            <div class="view-options" role="group" aria-label="Cube viewing angle">
+              <button class="view-button active" data-view="3d" aria-pressed="true">3D</button
+              ><button class="view-button" data-view="U" aria-pressed="false">Top</button
+              ><button class="view-button" data-view="F" aria-pressed="false">Front</button
+              ><button class="view-button" data-view="R" aria-pressed="false">Right</button
+              ><button class="view-button" data-view="B" aria-pressed="false">Back</button>
+            </div>
+            <label class="labels-toggle"
+              ><input id="show-labels" type="checkbox" checked />Face labels</label
+            >
+          </div>
+          <div class="manual-moves">
+            <div class="section-title">
+              <h2>Make a move</h2>
+              <span>Clockwise as you look at that face</span>
+            </div>
+            <div id="move-buttons" class="move-grid"></div>
+          </div>
+          <div class="history-bar">
+            <button id="undo" class="button quiet" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5-6 6 6 6m-6-6h11a6 6 0 0 1 6 6v2" /></svg
+              >Undo
+            </button>
+            <div id="history" class="history" aria-label="Move history">
+              <span class="muted">Your moves will appear here</span>
+            </div>
+            <span id="move-count" class="move-count">0 moves</span>
+          </div>
+        </section>
+        <aside class="lesson" aria-labelledby="lesson-title">
+          <div class="lesson-heading">
+            <span class="line-icon"
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 10 7-10 7Z" /></svg
+            ></span>
+            <h2 id="lesson-title">Walk through an algorithm</h2>
+          </div>
+          <label for="algorithm" class="field-label">Moves to explore</label>
+          <div class="algorithm-input">
+            <input
+              id="algorithm"
+              value="U' R U2 R'"
+              spellcheck="false"
+              autocomplete="off"
+              aria-describedby="algorithm-hint algorithm-error"
+            /><button id="load-algorithm" class="button" title="Load these moves">Load</button>
+          </div>
+          <p class="field-hint" id="algorithm-hint">
+            Use six face letters, primes and 2. Try <code>R U R' U'</code>.
+          </p>
+          <p id="algorithm-error" class="error-text" role="alert" hidden></p>
+          <div class="sequence" id="sequence" aria-label="Algorithm steps"></div>
+          <div class="current-step">
+            <div class="step-topline">
+              <span id="step-counter">Ready for step 1 of 4</span><span id="step-angle">90°</span>
+            </div>
+            <div class="move-explanation">
+              <strong id="step-token">U′</strong>
+              <div>
+                <h3 id="step-title">Top, counterclockwise</h3>
+                <p id="step-description">
+                  Look down at the top face. Turn just the top layer a quarter turn counterclockwise.
+                </p>
+              </div>
+            </div>
+            <div class="direction-guide">
+              <svg
+                id="direction-svg"
+                viewBox="0 0 160 135"
+                role="img"
+                aria-label="Counterclockwise quarter turn seen from above"
+              ></svg>
+              <p id="direction-note">
+                Direction shown looking straight at the <strong>top face</strong>.
+              </p>
+            </div>
+          </div>
+          <div class="playback">
+            <button class="button" id="previous" disabled aria-label="Go back one algorithm step">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button
+            ><button class="button primary" id="next-step">
+              Do U′<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button
+            ><button class="button" id="play" aria-label="Play all algorithm steps">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 10 7-10 7Z" /></svg>
+            </button>
+          </div>
+          <div class="playback-settings">
+            <button class="text-button" id="restart-lesson">Restart steps</button
+            ><label for="speed"
+              >Speed<select id="speed">
+                <option value="1200">Slow</option>
+                <option value="650" selected>Normal</option>
+                <option value="280">Fast</option>
+              </select></label
+            >
+          </div>
+          <details class="notation" open>
+            <summary>How to read the letters</summary>
+            <div class="notation-grid">
+              <span><b>U</b> Top</span><span><b>D</b> Bottom</span><span><b>R</b> Right</span
+              ><span><b>L</b> Left</span><span><b>F</b> Front</span><span><b>B</b> Back</span>
+            </div>
+            <p>
+              <b>R</b> = 90° clockwise<br /><b>R′</b> = 90° counterclockwise<br /><b>R2</b> = 180°
+              (either direction)
+            </p>
+            <p>Keep the whole cube facing the same way while you make the moves.</p>
+          </details>
+        </aside>
+      </div>
+      <section class="formation" aria-labelledby="formation-title">
+        <div class="formation-heading">
+          <div>
+            <h2 id="formation-title">Make it your cube</h2>
+            <p>Choose a color, then select a sticker below to change it.</p>
+          </div>
+          <div class="formation-actions">
+            <button class="button" id="load-example">Try the four-move puzzle</button
+            ><button class="button" id="load-solved">Start solved</button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div>
+            <div id="palette" class="palette" role="group" aria-label="Sticker paint color"></div>
+            <p class="unknown-note" id="unknown-note">
+              Gray means unknown or unspecified. Hidden faces cannot be read from one picture.
+            </p>
+            <figure class="reference" hidden>
+              <img id="reference-image" alt="Your cube reference" />
+              <figcaption id="reference-caption"></figcaption>
+            </figure>
+          </div>
+          <div
+            class="cube-net"
+            id="cube-net"
+            aria-label="Editable cube net. Each face is shown as if viewed straight on."
+          ></div>
+        </div>
+        <p class="editor-footnote">
+          Sticker editing can create an impossible cube. This is a move simulator; it does not check
+          whether a formation is solvable.
+        </p>
+      </section>
+      <footer>
+        <span><a href="https://github.com/maxihuang123-svg/cube-lab">View the code on GitHub</a></span
+        ><span>U′ R U2 R′ · Four moves, at your pace.</span>
+      </footer>
+      <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+    </main>
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <div class="dialog-header">
+        <div>
+          <h2 id="import-title">Turn a picture into a cube</h2>
+          <p>Align the outline, then check the colors.</p>
+        </div>
+        <button class="button icon-button" id="close-import" aria-label="Close picture importer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="import-layout">
+        <div class="import-picture-area">
+          <div class="import-canvas-wrap">
+            <canvas id="import-canvas" aria-label="Picture with adjustable face outlines"></canvas
+            ><svg id="import-overlay" viewBox="0 0 700 520" aria-hidden="true"></svg>
+          </div>
+          <p class="field-hint">
+            Drag the numbered corners onto your cube. Match the middle point to where all three visible
+            faces meet.
+          </p>
+          <div class="corner-controls">
+            <label for="corner-select">Corner<select id="corner-select"></select></label>
+            <div role="group" aria-label="Move selected corner">
+              <button class="button" data-nudge="0,-1" aria-label="Move corner up">↑</button
+              ><button class="button" data-nudge="-1,0" aria-label="Move corner left">←</button
+              ><button class="button" data-nudge="1,0" aria-label="Move corner right">→</button
+              ><button class="button" data-nudge="0,1" aria-label="Move corner down">↓</button>
+            </div>
+          </div>
+        </div>
+        <div class="import-options">
+          <label class="field-label" for="import-layout">What does the picture show?</label
+          ><select id="import-layout">
+            <option value="three">Three faces: top, front, right</option>
+            <option value="single">One face, viewed straight on</option>
+          </select>
+          <div id="single-face-option" hidden>
+            <label class="field-label" for="single-face">Which face is it?</label
+            ><select id="single-face">
+              <option value="U">Top (U)</option>
+              <option value="F">Front (F)</option>
+              <option value="R">Right (R)</option>
+              <option value="L">Left (L)</option>
+              <option value="B">Back (B)</option>
+              <option value="D">Bottom (D)</option>
+            </select>
+          </div>
+          <p class="import-note" id="import-orientation">
+            The top is U. The left visible side is F. The right visible side is R.
+          </p>
+          <h3>Detected stickers</h3>
+          <div id="sample-preview"></div>
+          <label class="checkbox-label"
+            ><input type="checkbox" id="keep-other" />Keep colors on other faces</label
+          >
+          <p class="field-hint">
+            Turn this off to start a new cube with hidden stickers gray. For six photos, add each face
+            separately and keep this on.
+          </p>
+          <p class="import-note">
+            Check white versus gray and red versus orange after importing. Lighting can change the
+            detected colors.
+          </p>
+          <div id="import-error" class="error-text" role="alert" hidden></div>
+          <button class="button primary" id="apply-import">Use these colors</button
+          ><button class="button" id="reset-outline">Reset outline</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
